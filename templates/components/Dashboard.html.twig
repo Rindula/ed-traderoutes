@@ -10,9 +10,38 @@
         <span class="status-pill {{ plugin.status != 'active' ? 'status-pill--warning' : '' }}">{{ plugin.status == 'active' ? 'Plugin aktiv' : 'Manueller Modus' }}</span>
     </header>
     <section class="hero-card">
-        <div><p class="eyebrow">CURRENT LEG</p><h2>{{ leg ? (leg.sourceSystem ~ ' → ' ~ leg.destinationSystem) : 'No active route' }}</h2>
-            <p>{{ leg ? ('Buy ' ~ leg.commodity ~ ' at ' ~ leg.sourceStation ~ '; sell at ' ~ leg.destinationStation ~ ' (' ~ leg.quantity ~ ' t)') : 'Calculate a route to get started.' }}</p></div>
-        <div class="hero-card__value">{{ route ? metrics.creditsPerHour|round|number_format(0, ',', '.') ~ ' Cr/h' : '—' }}</div>
+        <div>
+            <p class="eyebrow">CURRENT LEG</p>
+            {% if leg %}
+                <h2>{{ leg.sourceSystem }} → {{ leg.destinationSystem }}</h2>
+                {% if route.bound %}
+                    <p>Cargo committed. Sell at {{ leg.destinationStation }}.</p>
+                {% else %}
+                    <p>Buy at {{ leg.sourceStation }}; sell at {{ leg.destinationStation }}.</p>
+                {% endif %}
+                <ul>
+                    {% for offer in leg.offers|default([]) %}
+                        <li>
+                            {{ offer.quantity }} t {{ offer.commodity }}:
+                            {% if not route.bound %}buy at {{ offer.buyPrice|number_format(0, ',', '.') }} Cr/t;{% endif %}
+                            sell at {{ offer.sellPrice|number_format(0, ',', '.') }} Cr/t
+                        </li>
+                    {% else %}
+                        <li>{{ leg.quantity }} t {{ leg.commodity }}</li>
+                    {% endfor %}
+                </ul>
+                {% if leg.profitCredits is defined and leg.profitCredits is not null %}
+                    <p>Expected leg profit: {{ leg.profitCredits|number_format(0, ',', '.') }} Cr</p>
+                {% endif %}
+            {% elseif route and route.completed %}
+                <h2>Route completed</h2>
+                <p>Calculate a new route to continue trading.</p>
+            {% else %}
+                <h2>No active route</h2>
+                <p>Calculate a route to get started.</p>
+            {% endif %}
+        </div>
+        <div class="hero-card__value">{{ leg ? metrics.creditsPerHour|round|number_format(0, ',', '.') ~ ' Cr/h' : '—' }}</div>
     </section>
     <div class="grid">
         <section class="panel"><div class="panel__heading"><h2>Next stops</h2><span class="muted">up to 3</span></div>
